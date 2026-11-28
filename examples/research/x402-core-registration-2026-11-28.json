@@ -1,0 +1,61 @@
+{
+ "one network: nano:mainnet": {
+  "supported_kinds": [
+   "nano:mainnet"
+  ],
+  "rows": {
+   "nano:mainnet": "scheme called -> reached_scheme",
+   "nano:testnet": "THROWS: No facilitator registered for scheme: exact and network: nano:testnet",
+   "nano:betanet": "THROWS: No facilitator registered for scheme: exact and network: nano:betanet",
+   "nano:dev": "THROWS: No facilitator registered for scheme: exact and network: nano:dev",
+   "nano:*": "THROWS: No facilitator registered for scheme: exact and network: nano:*",
+   "nano:anything": "THROWS: No facilitator registered for scheme: exact and network: nano:anything",
+   "eip155:8453": "THROWS: No facilitator registered for scheme: exact and network: eip155:8453"
+  }
+ },
+ "two networks: [nano:mainnet, nano:testnet]": {
+  "supported_kinds": [
+   "nano:mainnet",
+   "nano:testnet"
+  ],
+  "rows": {
+   "nano:mainnet": "scheme called -> reached_scheme",
+   "nano:testnet": "scheme called -> reached_scheme",
+   "nano:betanet": "scheme called -> reached_scheme",
+   "nano:dev": "scheme called -> reached_scheme",
+   "nano:*": "scheme called -> reached_scheme",
+   "nano:anything": "scheme called -> reached_scheme",
+   "eip155:8453": "THROWS: No facilitator registered for scheme: exact and network: eip155:8453"
+  }
+ },
+ "three networks": {
+  "supported_kinds": [
+   "nano:mainnet",
+   "nano:betanet",
+   "nano:testnet"
+  ],
+  "rows": {
+   "nano:mainnet": "scheme called -> reached_scheme",
+   "nano:testnet": "scheme called -> reached_scheme",
+   "nano:betanet": "scheme called -> reached_scheme",
+   "nano:dev": "scheme called -> reached_scheme",
+   "nano:*": "scheme called -> reached_scheme",
+   "nano:anything": "scheme called -> reached_scheme",
+   "eip155:8453": "THROWS: No facilitator registered for scheme: exact and network: eip155:8453"
+  }
+ },
+ "literal nano:*": {
+  "supported_kinds": [
+   "nano:*"
+  ],
+  "rows": {
+   "nano:mainnet": "scheme called -> reached_scheme",
+   "nano:testnet": "scheme called -> reached_scheme",
+   "nano:betanet": "scheme called -> reached_scheme",
+   "nano:dev": "scheme called -> reached_scheme",
+   "nano:*": "scheme called -> reached_scheme",
+   "nano:anything": "scheme called -> reached_scheme",
+   "eip155:8453": "THROWS: No facilitator registered for scheme: exact and network: eip155:8453"
+  }
+ }
+}
