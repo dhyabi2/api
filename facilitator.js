@@ -56,6 +56,9 @@ const CODES = [
   // and that path must not be read by the patterns below (network -> requirements_mismatch, payTo -> invalid_payto). Check 2
   // of the documented table: any schema failure is invalid_block, whichever field it names.
   [/^payload does not match x402 v2 PaymentPayload schema/, 'invalid_block'],
+  // Check 3 of the scheme document on the payload side: accepted.network outside the listed names. Before the generic
+  // rule below, which reads any reason that says 'network' as a mismatch.
+  [/not one of the Supported Networks/i, 'requirements_unsupported'],
   [/awaiting confirmation/i, 'block_awaiting_confirmation'],   // a block the chain holds, matching payTo and amount, not yet confirmed (x402#3432 check 10, 2026-10-16)
   [/already|already used|block_already/i, 'block_already_exists'],
   [/not the account frontier/i, 'frontier_moved'],
@@ -463,7 +466,13 @@ parsed answers with payer "".
      schema, so a v1 envelope gets this code)               unsupported_x402_version
   2. paymentPayload matches the x402 v2 PaymentPayload
      schema                                                  invalid_block
-  3. accepted.{scheme,network,amount,asset} equal the
+  3. accepted.scheme equals the requirements' scheme         requirements_mismatch
+     accepted.network is one of the three names the scheme
+     document lists (nano:mainnet, nano:betanet,
+     nano:testnet); checked before the comparison below,
+     as the document's check 3 is before its check 4
+     (since 2026-11-28)                                      requirements_unsupported
+     accepted.{network,amount,asset} equal the
      requirements you sent                                   requirements_mismatch
      accepted.payTo equals requirements.payTo                invalid_payto
   4. payload.block is a Nano state block                     invalid_block

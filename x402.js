@@ -28,6 +28,10 @@ const { NANO_SEND_BLOCK, SEND_BLOCK_WORK_THRESHOLD } = require('@x402nano/typesc
 
 const SCHEME = 'exact';
 const NETWORK = 'nano:mainnet';
+// The names the scheme document lists under Supported Networks since kilkelly df654adf (2026-11-28, x402#3432). Its check 3
+// (Network Supported Check) reads accepted.network and PaymentRequirements.network against this list, before the mismatch
+// check. This server and its facilitator serve NETWORK only; the list is here so that check 3 answers in its own place.
+const SUPPORTED_NETWORKS = ['nano:mainnet', 'nano:betanet', 'nano:testnet'];
 const ASSET = 'XNO';
 const X402_VERSION = 2;
 const WORK_THRESHOLD = SEND_BLOCK_WORK_THRESHOLD; // 'fffffff800000000'
@@ -115,6 +119,10 @@ async function verify(payload, required, deps) {
     // (a) the client accepted exactly what we asked for
     const a = p.accepted;
     if (a.scheme !== required.scheme) return fail('scheme must be ' + required.scheme);
+    // Check 3 of the scheme document covers accepted.network too and runs before check 4 (Network Mismatch): a name outside
+    // the listed ones is unsupported, not a mismatch. Until 2026-11-28 an unlisted name on the payload side alone (the
+    // requirements naming nano:mainnet) reached the comparison below first and answered requirements_mismatch.
+    if (!SUPPORTED_NETWORKS.includes(a.network)) return fail('accepted.network is not one of the Supported Networks (' + SUPPORTED_NETWORKS.join(', ') + ')');
     if (a.network !== required.network) return fail('network must be ' + required.network);
     if (nanoPrefix(a.payTo) !== nanoPrefix(required.payTo)) return fail('payTo does not match');
     if (String(a.amount) !== String(required.amount)) return fail('amount must be ' + required.amount + ' raw');
@@ -259,5 +267,5 @@ async function settle(block, payer, deps) {
 
 function settleHeader(settleResponse) { return http.encodePaymentResponseHeader(settleResponse); }
 
-module.exports = { SCHEME, NETWORK, ASSET, X402_VERSION, WORK_THRESHOLD, REQUIRED_HEADER, RESPONSE_HEADER, REQUEST_HEADERS,
+module.exports = { SCHEME, NETWORK, SUPPORTED_NETWORKS, ASSET, X402_VERSION, WORK_THRESHOLD, REQUIRED_HEADER, RESPONSE_HEADER, REQUEST_HEADERS,
   requirements, paymentRequired, paymentHeader, decodePayment, blockHash, verify, settle, settleHeader };

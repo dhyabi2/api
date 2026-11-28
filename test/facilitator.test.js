@@ -139,6 +139,35 @@ test('verify: payload accepted != requirements -> requirements_mismatch', async 
   assert.equal(r.invalidReason, 'requirements_mismatch');
 });
 
+test('verify: accepted.network outside the listed names while the requirements name nano:mainnet -> requirements_unsupported, before any rpc (scheme check 3 runs before check 4; kilkelly df654adf, 2026-11-28)', async () => {
+  for (const net of ['nano:dev', 'nano:*', 'eip155:8453']) {
+    const b = body(makeBlock());
+    b.paymentPayload.accepted = { ...REQ, network: net };
+    const r = await f.verifyRequest(b, deps(async () => { throw new Error('rpc must not be called'); }));
+    assert.equal(r.invalidReason, 'requirements_unsupported', net);
+    assert.match(r.invalidMessage, /accepted\.network is not one of the Supported Networks \(nano:mainnet, nano:betanet, nano:testnet\)/, net);
+    assert.equal(r.payer, '');
+  }
+});
+
+test('verify: accepted.network a listed name that differs from the requirements -> requirements_mismatch, as before (check 4; vector V9)', async () => {
+  for (const net of ['nano:testnet', 'nano:betanet']) {
+    const b = body(makeBlock());
+    b.paymentPayload.accepted = { ...REQ, network: net };
+    const r = await f.verifyRequest(b, deps(async () => { throw new Error('rpc must not be called'); }));
+    assert.equal(r.invalidReason, 'requirements_mismatch', net);
+    assert.equal(r.invalidMessage, 'network must be nano:mainnet', net);
+  }
+});
+
+test('verify: the same unlisted name on both sides is refused on the requirements, as before', async () => {
+  const b = body(makeBlock(), { ...REQ, network: 'nano:dev' });
+  b.paymentPayload.accepted = { ...REQ, network: 'nano:dev' };
+  const r = await f.verifyRequest(b, deps(async () => { throw new Error('rpc must not be called'); }));
+  assert.equal(r.invalidReason, 'requirements_unsupported');
+  assert.equal(r.invalidMessage, 'network must be nano:mainnet');
+});
+
 test('verify: node down -> node_unavailable', async () => {
   const r = await f.verifyRequest(body(makeBlock()), deps(async b => { if (b.action === 'block_info') return { error: 'Block not found' }; throw new Error('ECONNREFUSED'); }));
   assert.equal(r.invalidReason, 'node_unavailable');
@@ -407,6 +436,7 @@ test('codeFor: "network must be ..." is requirements_mismatch, not invalid_work 
   assert.equal(f.codeFor('block.work is required here: this facilitator attaches no work (see /supported); compute it over block.previous at fffffff800000000'), 'invalid_work');
   assert.equal(f.codeFor("work 0000000000000001 does not cover block.previous 2F74 at the send threshold fffffff800000000 (work is computed over the previous block hash, never over the new block's own hash)"), 'invalid_work');
   assert.equal(f.codeFor('scheme must be exact'), 'requirements_mismatch');
+  assert.equal(f.codeFor('accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet)'), 'requirements_unsupported');
 });
 
 test('settle: a matching block the chain holds that this facilitator did not broadcast answers block_already_exists WITH the hash (scheme head 2c5607a2, Scenario 2, 2026-10-16)', async () => {
