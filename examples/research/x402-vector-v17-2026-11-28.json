@@ -1,9 +1,9 @@
 {
   "id": "V17",
   "name": "Network Supported Check (check 3): a network name outside the three listed, same name on both sides",
-  "generated_at": "2026-11-28T18:55:59.522Z",
+  "generated_at": "2026-11-28T19:01:37.021Z",
   "facilitator": "https://facilitator.pursekeeper.dev",
-  "facilitator_commit": "pursekeeper/api b71c51b",
+  "facilitator_commit": "pursekeeper/api b71c51b + a4ed882",
   "facilitator_supported": {
     "status": 200,
     "body": {
@@ -191,9 +191,9 @@
         "body": {
           "isValid": false,
           "invalidReason": "requirements_unsupported",
-          "detail": "accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet)",
+          "detail": "accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet); the requirements name nano:mainnet",
           "payer": "",
-          "invalidMessage": "accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet)"
+          "invalidMessage": "accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet); the requirements name nano:mainnet"
         }
       }
     },
