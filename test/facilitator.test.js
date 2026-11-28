@@ -145,7 +145,7 @@ test('verify: accepted.network outside the listed names while the requirements n
     b.paymentPayload.accepted = { ...REQ, network: net };
     const r = await f.verifyRequest(b, deps(async () => { throw new Error('rpc must not be called'); }));
     assert.equal(r.invalidReason, 'requirements_unsupported', net);
-    assert.match(r.invalidMessage, /accepted\.network is not one of the Supported Networks \(nano:mainnet, nano:betanet, nano:testnet\)/, net);
+    assert.equal(r.invalidMessage, 'accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet); the requirements name nano:mainnet', net);
     assert.equal(r.payer, '');
   }
 });
@@ -436,7 +436,7 @@ test('codeFor: "network must be ..." is requirements_mismatch, not invalid_work 
   assert.equal(f.codeFor('block.work is required here: this facilitator attaches no work (see /supported); compute it over block.previous at fffffff800000000'), 'invalid_work');
   assert.equal(f.codeFor("work 0000000000000001 does not cover block.previous 2F74 at the send threshold fffffff800000000 (work is computed over the previous block hash, never over the new block's own hash)"), 'invalid_work');
   assert.equal(f.codeFor('scheme must be exact'), 'requirements_mismatch');
-  assert.equal(f.codeFor('accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet)'), 'requirements_unsupported');
+  assert.equal(f.codeFor('accepted.network is not one of the Supported Networks (nano:mainnet, nano:betanet, nano:testnet); the requirements name nano:mainnet'), 'requirements_unsupported');
 });
 
 test('settle: a matching block the chain holds that this facilitator did not broadcast answers block_already_exists WITH the hash (scheme head 2c5607a2, Scenario 2, 2026-10-16)', async () => {

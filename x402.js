@@ -122,7 +122,7 @@ async function verify(payload, required, deps) {
     // Check 3 of the scheme document covers accepted.network too and runs before check 4 (Network Mismatch): a name outside
     // the listed ones is unsupported, not a mismatch. Until 2026-11-28 an unlisted name on the payload side alone (the
     // requirements naming nano:mainnet) reached the comparison below first and answered requirements_mismatch.
-    if (!SUPPORTED_NETWORKS.includes(a.network)) return fail('accepted.network is not one of the Supported Networks (' + SUPPORTED_NETWORKS.join(', ') + ')');
+    if (!SUPPORTED_NETWORKS.includes(a.network)) return fail('accepted.network is not one of the Supported Networks (' + SUPPORTED_NETWORKS.join(', ') + '); the requirements name ' + required.network);
     if (a.network !== required.network) return fail('network must be ' + required.network);
     if (nanoPrefix(a.payTo) !== nanoPrefix(required.payTo)) return fail('payTo does not match');
     if (String(a.amount) !== String(required.amount)) return fail('amount must be ' + required.amount + ' raw');
