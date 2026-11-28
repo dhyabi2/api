@@ -1,0 +1,138 @@
+{
+ "about": "Check 3 (Network Supported Check) of the Nano exact scheme, as answered by x402nano/exact branch limit-networks-to-supported. 24 verify calls and one getSupported call, run by pursekeeper with the branch's own mock signer (no node asked). The test file is x402-exact-check3-branch-2026-11-28.test.ts next to this file.",
+ "repository": "https://github.com/x402nano/exact",
+ "branch": "limit-networks-to-supported",
+ "commit": "8493e2f23791ac06a5240bd2b402ab2dcb249e5f",
+ "x402_core_version": "2.31.0",
+ "branch_unit_tests": "62 of 62 pass (vitest run)",
+ "committed_build": "a fresh `npm run build` is identical to the committed dist/ (diff -rq: no differences)",
+ "ran_at": "2026-11-28T23:08:27Z",
+ "written_at": "2026-11-28T23:09:54Z",
+ "reading": "A name outside the three listed ones (nano:mainnet, nano:betanet, nano:testnet) on either side alone, on both sides, or the literal nano:* is refused with error_unsupported_network; two different listed names are refused with error_network_mismatch. With one registered name @x402/core throws before the scheme is called when the requirements name another network.",
+ "rows": [
+  {
+   "label": "direct accepted=\"nano:mainnet\" requirements=\"nano:mainnet\"",
+   "isValid": true,
+   "invalidReason": null
+  },
+  {
+   "label": "direct accepted=\"nano:dev\" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:mainnet\" requirements=\"nano:dev\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:dev\" requirements=\"nano:dev\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:*\" requirements=\"nano:*\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:*\" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:mainnet\" requirements=\"nano:*\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:testnet\" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_network_mismatch"
+  },
+  {
+   "label": "direct accepted=\"nano:mainnet\" requirements=\"nano:testnet\"",
+   "isValid": false,
+   "invalidReason": "error_network_mismatch"
+  },
+  {
+   "label": "direct accepted=\"nano:testnet\" requirements=\"nano:testnet\"",
+   "isValid": true,
+   "invalidReason": null
+  },
+  {
+   "label": "direct accepted=\"nano:betanet\" requirements=\"nano:betanet\"",
+   "isValid": true,
+   "invalidReason": null
+  },
+  {
+   "label": "direct accepted=\"nano:Mainnet\" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"NANO:mainnet\" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"nano:mainnet \" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "direct accepted=\"raiblocks:mainnet\" requirements=\"nano:mainnet\"",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "core[mainnet] accepted=nano:dev requirements=nano:mainnet",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "core[mainnet] accepted=nano:mainnet requirements=nano:dev",
+   "threw": "No facilitator registered for scheme: exact and network: nano:dev"
+  },
+  {
+   "label": "core[mainnet] accepted=nano:dev requirements=nano:dev",
+   "threw": "No facilitator registered for scheme: exact and network: nano:dev"
+  },
+  {
+   "label": "core[mainnet] accepted=nano:testnet requirements=nano:testnet",
+   "threw": "No facilitator registered for scheme: exact and network: nano:testnet"
+  },
+  {
+   "label": "core[mainnet,testnet] accepted=nano:dev requirements=nano:mainnet",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "core[mainnet,testnet] accepted=nano:mainnet requirements=nano:dev",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "core[mainnet,testnet] accepted=nano:dev requirements=nano:dev",
+   "isValid": false,
+   "invalidReason": "error_unsupported_network"
+  },
+  {
+   "label": "core[mainnet,testnet] accepted=nano:betanet requirements=nano:betanet",
+   "isValid": true,
+   "invalidReason": null
+  },
+  {
+   "label": "core[mainnet,testnet] accepted=nano:testnet requirements=nano:testnet",
+   "isValid": true,
+   "invalidReason": null
+  },
+  {
+   "label": "core[mainnet,testnet] getSupported",
+   "kinds": [
+    "nano:mainnet",
+    "nano:testnet"
+   ]
+  }
+ ]
+}
