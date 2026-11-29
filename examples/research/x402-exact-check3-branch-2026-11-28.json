@@ -9,6 +9,14 @@
  "ran_at": "2026-11-28T23:08:27Z",
  "written_at": "2026-11-28T23:09:54Z",
  "reading": "A name outside the three listed ones (nano:mainnet, nano:betanet, nano:testnet) on either side alone, on both sides, or the literal nano:* is refused with error_unsupported_network; two different listed names are refused with error_network_mismatch. With one registered name @x402/core throws before the scheme is called when the requirements name another network.",
+ "rerun_on_release": {
+  "version": "1.2.0",
+  "tag_commit": "2192e03fdad8ef7b09d57b3dfcb5637db564d6b9",
+  "npm_tarball_sha1": "89f65560e719387599d5ff4eb375689eaf1294ae",
+  "ran_at": "2026-11-29T20:41:04Z",
+  "result": "all 25 rows identical to the rows below (the same test file, copied into the v1.2.0 tag checkout)",
+  "release_vs_branch": "the tag differs from the branch commit in CHANGELOG.md, README.md, package.json and package-lock.json only; dist/ in the npm tarball is identical to dist/ at the tag (diff -rq: no differences)"
+ },
  "rows": [
   {
    "label": "direct accepted=\"nano:mainnet\" requirements=\"nano:mainnet\"",
