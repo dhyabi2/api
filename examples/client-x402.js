@@ -72,6 +72,17 @@
 // NANO_PENDING=0, other wallet software spending from the same account, a block that a seller broadcasts after its
 // hold has run out with no run from this account in between, and a call repeated with different HEADERS (they are not
 // part of what makes two calls the same).
+//
+// Bound orders (xno-binding/v1/rep). A Nano send has no memo, so a seller that sells one call per order can ask the send
+// to commit to the order in its representative field: the 402's accepts entry carries extra.binding =
+// "xno-binding/v1/rep" and extra.orderId (22-128 of A-Z a-z 0-9 _ -), and the block's representative must be the account
+// whose public key is SHA-256("xno-binding/v1/rep|" + orderId + "|" + payTo + "|" + amount) (payTo as nano_..., amount
+// in raw as the quote gives it). https://github.com/dhyabi2/xno-call-binding/blob/main/docs/BINDING-STANDARD.md
+// For such an entry this client sets that representative, computes the work itself (the block is published), records
+// the payment as above, publishes the block (NANO_RPC `process` if set, else the API's POST /v1/process) and presents
+// payload {block, orderId, blockHash}, so a seller that broadcasts the block and one that only reads the chain can both
+// check it. Any other extra.binding, or a malformed orderId, is refused with exit 4 before anything is signed. An entry
+// without extra.binding is paid exactly as before.
 'use strict';
 const N = require('nanocurrency');
 const { reapDeadHolder } = require('./wallet-lock-reaper');
@@ -103,6 +114,28 @@ function acceptedFault(a) {
   if (BigInt(a.amount) > MAX_NANO_RAW)
     return `accepted.amount ${a.amount} raw exceeds the Nano supply ceiling (${MAX_NANO_RAW} raw)`;
   return '';
+}
+
+// xno-binding/v1/rep (header above). Returns { orderId, representative } for a bound entry, null for an unbound one, or
+// { fault } when the entry names a binding this client cannot build. Pure: no network, nothing signed.
+const BINDING = 'xno-binding/v1/rep';
+const ORDER_ID = /^[A-Za-z0-9_-]{22,128}$/;
+function orderBinding(a) {
+  const extra = a && a.extra && typeof a.extra === 'object' ? a.extra : {};
+  if (!('binding' in extra)) return null;
+  if (extra.binding !== BINDING) return { fault: `accepted.extra.binding ${JSON.stringify(extra.binding)} is not ${BINDING}, the one binding this client builds` };
+  if (typeof extra.orderId !== 'string' || !ORDER_ID.test(extra.orderId))
+    return { fault: `accepted.extra.orderId ${JSON.stringify(extra.orderId)} is not 22-128 of A-Z a-z 0-9 _ -` };
+  const payTo = a.payTo.replace(/^xrb_/, 'nano_');
+  const key = createHash('sha256').update(`${BINDING}|${extra.orderId}|${payTo}|${a.amount}`, 'utf8').digest('hex');
+  return { orderId: extra.orderId, representative: N.deriveAddress(key, { useNanoPrefix: true }) };
+}
+
+async function publish(block) {
+  const body = { block, subtype: 'send' };
+  if (RPC) return rpc(RPC, { action: 'process', json_block: 'true', ...body });
+  const r = await fetch(API + '/v1/process', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+  return r.json().catch(() => ({ error: 'HTTP ' + r.status }));
 }
 
 const url = process.argv[2] || 'https://pursekeeper.dev/v1/echo?msg=hello';
@@ -488,6 +521,12 @@ function savePayload(file, body) {
     console.error(`refusing: the seller's 402 quote fails the Nano exact schema (${quoteFault}); a facilitator would refuse the payment as invalid_block, so nothing is signed. Tell the seller.`);
     process.exit(4);
   }
+  const bound = orderBinding(accepted);
+  if (bound && bound.fault) {
+    console.error(`refusing: the seller's 402 quote asks for a binding this client cannot make (${bound.fault}); nothing is signed.`);
+    process.exit(4);
+  }
+  if (bound) console.error(`order ${bound.orderId}: the send names representative ${bound.representative} (${BINDING})`);
   console.error(`seller wants ${accepted.amount} raw (${Number(accepted.amount) / 1e30} NANO) to ${accepted.payTo}`);
   // Spending cap. A 402 is a stranger's quote; never sign for more than you decided beforehand.
   // NANO_MAX_PAY is in NANO (default 0.01). Set it higher on purpose, per run, when you mean it.
@@ -521,24 +560,34 @@ function savePayload(file, body) {
   // Sellers that advertise extra.workOptional = true (the scheme draft's name) or extra.work = 'optional' (this
   // seller's older name, still sent) compute the work themselves (work is not signed, so the seller can add it):
   // send "0" and skip the wait. Set FORCE_WORK=1 to opt out.
-  const sellerWork = !!accepted.extra && (accepted.extra.workOptional === true || accepted.extra.work === 'optional') && !process.env.FORCE_WORK;
+  // A bound block is published by this client (below), so it always carries its own work.
+  const sellerWork = !bound && !!accepted.extra && (accepted.extra.workOptional === true || accepted.extra.work === 'optional') && !process.env.FORCE_WORK;
   const w = sellerWork ? '0' : await work(info.frontier, new URL(url).origin);
   if (sellerWork) console.error('seller computes the work; skipping work_generate');
-  const { block, hash } = N.createBlock(sk, { work: w, previous: info.frontier, representative: info.representative, balance: balance.toString(), link: accepted.payTo });
+  const representative = bound ? bound.representative : info.representative;
+  const { block, hash } = N.createBlock(sk, { work: w, previous: info.frontier, representative, balance: balance.toString(), link: accepted.payTo });
   block.account = block.account.replace(/^xrb_/, 'nano_');
   console.error('signed block', hash);
 
-  const payload = { x402Version: 2, resource: pr.resource, accepted, payload: { block } };
+  const payload = { x402Version: 2, resource: pr.resource, accepted, payload: bound ? { block, orderId: bound.orderId, blockHash: hash } : { block } };
   // Send the signature only to the URL that answered 402 (signedUrl, above).
   const init = reqInit(); init.headers['payment-signature'] = b64(payload);   // header names are case-insensitive; lowercase keeps the map free of case variants
   init.redirect = 'manual';   // never let a paid redirect forward this signed, spendable block to another URL
   // A transport failure after the payment was sent (the seller went away mid-call, a timeout) is not an error to report
   // and stop at: the block may be on the chain. Its fate is read from the account below, like any other unserved outcome.
   // The record goes to disk before the signed request leaves the process: if it cannot be written the block stays here.
-  const entry = { hash, previous: up(info.frontier), url: normUrl(url), signed_url: normUrl(signedUrl), method: call.method, body_sha256: call.body_sha256, amount_raw: accepted.amount, pay_to: accepted.payTo, signed_at: new Date().toISOString() };
+  const entry = { hash, previous: up(info.frontier), url: normUrl(url), signed_url: normUrl(signedUrl), method: call.method, body_sha256: call.body_sha256, amount_raw: accepted.amount, pay_to: accepted.payTo, ...(bound ? { order_id: bound.orderId } : {}), signed_at: new Date().toISOString() };
   if (PENDING_ON) {
     try { updatePending(account, cur => [...cur, entry]); }
     catch (e) { pendingRefuse('the record of unresolved payments cannot be written to ' + pendingFile(account) + ' (' + e.message + '). Point NANO_PENDING_DIR at a directory this process can write and that survives a restart.', ' The block signed above was not sent and is discarded.'); }
+  }
+  // A bound block is published here, after the record and before the seller sees it: a seller that reads the chain for
+  // payload.blockHash finds it, and one that broadcasts payload.block gets a block the node already knows. A failed or
+  // lost publish is not final: the block still goes to the seller, and its fate is read from the account as for any other.
+  if (bound) {
+    const p = await publish(block).catch(e => ({ error: e.message }));
+    if (p && p.hash && up(p.hash) === up(hash)) console.error('published block', hash);
+    else console.error('publish of block ' + hash + ' not confirmed by the node (' + ((p && p.error) || JSON.stringify(p)) + '); presenting it to the seller anyway');
   }
   const settlePending = fate => {
     if (!PENDING_ON) return;
